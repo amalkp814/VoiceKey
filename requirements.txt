@@ -4,3 +4,7 @@ pyaudio
 pynput
 pywin32
 vosk
+openai-whisper
+torch
+numpy
+requests

@@ -1,91 +1,61 @@
-# VoiceKey Documentation
+# VoiceKey Technical Documentation
 
-## Introduction
+## Architecture Overview
 
-VoiceKey is a lightweight, floating voice-to-text assistant for Windows. It allows you to dictate text into any application using your microphone.
+VoiceKey uses a multi-threaded architecture to ensure non-blocking audio capture and processing.
 
-## Installation
+### Core Components
 
-### Prerequisites
+1. **AudioEngine (`src/core/audio_engine.py`)**
+    * **Listening Thread:** Uses `speech_recognition` to capture audio from the microphone in a background thread. It pushes raw audio chunks to a thread-safe `queue`.
+    * **Processing Thread:** Consumes audio chunks from the queue. It handles:
+        * **Model Inference:** Calls Google, Vosk, or Whisper APIs.
+        * **Overlap Buffering:** Prepend the last 1.0s of audio to the current chunk to prevent word loss at boundaries.
+        * **Deduplication:** Compares the start of the new text with the end of the previous text to remove overlaps.
+    * **Typing Thread:** Simulates keystrokes using `pynput` to type text into the active window.
 
-- Windows 10 or 11
-- Python 3.8 or higher
-- Internet connection (for Google Speech API)
+2. **User Interface (`src/ui/`)**
+    * **MainWindow:** A frameless, always-on-top PyQt6 widget. Handles user interaction, status display, and settings management.
+    * **SettingsDialog:** Provides configuration for models, languages, and thresholds.
+    * **TrayIcon:** Manages the system tray presence and context menu.
 
-### Setup
+### Key Algorithms
 
-1. Clone or download the repository.
-2. Open a terminal in the project folder.
-3. Install dependencies:
+#### Hybrid Chunking & Overlap
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+To support continuous dictation:
 
-## Usage Guide
+1. **Chunking:** Audio is split based on silence (`pause_threshold=0.8s`) OR a hard time limit (`chunk_time_limit=15s`).
+2. **Buffering:** A 1.0s rolling buffer of raw audio is maintained.
+3. **Stitching:** `Current Chunk = Buffer + New Audio`.
+4. **Deduplication:** The overlapping audio results in repeated text (e.g., "hello world" + "world how are you"). The `_deduplicate` method identifies "world" as the overlap and types only " how are you".
 
-### Starting the App
+#### Internet Fallback
 
-Run the application using Python:
+The `_ensure_model` method checks connectivity before starting. If Google (online) is selected but unreachable, it automatically switches to the best available offline model (Vosk or Whisper).
 
-```bash
-python main.py
+## Dependencies
+
+* **PyQt6:** GUI framework.
+* **SpeechRecognition:** Audio capture abstraction.
+* **pyaudio:** Low-level audio I/O.
+* **vosk:** Offline speech recognition (Kaldi-based).
+* **openai-whisper:** Offline AI speech recognition (Transformer-based).
+* **pynput:** Keyboard simulation.
+* **pywin32:** Windows API integration (window styles, focus management).
+
+## Directory Structure
+
 ```
-
-Or run the `VoiceKey.exe` if you have built the standalone version.
-
-### Interface
-
-- **Microphone Icon**:
-  - **Grey**: Ready/Paused.
-  - **White**: Listening.
-  - **Blue**: Processing audio.
-- **Text Preview**: Shows the last few words recognized for confirmation.
-- **Settings (Gear Icon)**: Opens the configuration menu.
-- **Close (X)**: Minimizes the app to the system tray.
-
-### Dictation
-
-1. Click the microphone icon to start listening.
-2. Place your cursor in any text field (Word, Notepad, Browser, etc.).
-3. Speak clearly. The text will appear automatically.
-4. The preview label shows the last few words for confirmation.
-5. Click the microphone again to pause.
-
-### System Tray
-
-When you close the main window, VoiceKey keeps running in the background.
-
-- Look for the icon in your system tray (bottom right).
-- **Left Click**: Restore the window.
-- **Right Click**: Open menu (Show, Settings, Exit).
-
-## Troubleshooting
-
-### Microphone Not Working
-
-- Ensure your default microphone is set correctly in Windows Settings.
-- Check if another app is using the microphone exclusively.
-
-### "Offline/Error" Status
-
-- Check your internet connection. The Google Speech API requires online access.
-- If the API is unreachable, the app will notify you.
-
-### Application Crashes on Start
-
-- Ensure you have `pyaudio` installed correctly.
-- Try running `pip install pipwin` and then `pipwin install pyaudio` if standard installation fails.
-
-### Focus Issues
-
-- The app uses WS_EX_NOACTIVATE to prevent stealing focus from your text editor.
-- If text isn't appearing, ensure your cursor is in an active text field.
-
-## Building from Source
-
-To create a standalone `.exe` file:
-
-1. Install PyInstaller: `pip install pyinstaller`
-2. Run `build_exe.bat`.
-3. Find the executable in the `dist` folder.
+voicekey/
+├── assets/             # Icons and images
+├── models/             # Downloaded Vosk models
+├── src/
+│   ├── core/           # Audio engine logic
+│   ├── ui/             # PyQt6 windows and widgets
+│   ├── utils/          # Helper functions
+│   └── main.py         # Entry point
+├── run.py              # Launcher script
+├── requirements.txt    # Python dependencies
+└── README.md           # User guide
+```

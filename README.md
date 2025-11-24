@@ -1,96 +1,71 @@
-# VoiceKey
+# VoiceKey - AI-Powered Voice Typing Assistant
 
-A minimalist, fast, and modern voice-to-text keyboard application for Windows.
+VoiceKey is a modern, high-performance voice typing application for Windows. It allows you to dictate text into any application using advanced speech recognition models, including Google Speech (online), Vosk (offline), and OpenAI Whisper (offline/local).
 
-## Features
+## Key Features
 
-- **Voice Typing**: Uses Google Speech Recognition for accurate text input.
-- **Modern UI**: Dark theme with smooth animations and custom vector icons.
-- **Text Preview**: See the last few words recognized in real-time.
-- **Floating Window**: Always-on-top, draggable interface that doesn't steal focus.
-- **System Tray**: Minimizes to tray for background operation.
-- **Settings**: Adjustable opacity and "Always on Top" toggle.
-- **Lightweight**: Built with PyQt6 and optimized for fast execution.
+* **Universal Compatibility:** Types into any active window (Notepad, Word, Browser, IDEs, etc.).
+* **Multi-Model Support:**
+  * **Google Speech:** Fast, accurate online recognition.
+  * **Vosk:** Lightweight offline recognition (Small & Large models).
+  * **OpenAI Whisper:** State-of-the-art offline accuracy (Tiny, Base, Small, Medium, Large models).
+* **Hybrid Chunking Engine:**
+  * **Continuous Dictation:** Speak for hours without losing words.
+  * **Smart Overlap:** Prevents cut-off words at chunk boundaries.
+  * **Auto-Deduplication:** Removes repeated phrases caused by overlap.
+  * **Instant Feedback:** Types as you speak (streaming-like experience).
+* **Modern UI:**
+  * **Floating Widget:** Always-on-top, unobtrusive overlay.
+  * **System Tray Integration:** Minimizes to tray with status indication (Red/Green mic).
+  * **Visual Feedback:** Real-time queue monitoring and typing preview.
+* **Robustness:**
+  * **Internet Fallback:** Automatically switches to offline models if internet drops.
+  * **Thread-Safe:** Parallel listening, processing, and typing threads.
 
 ## Installation
 
-1. Install dependencies:
+1. **Prerequisites:**
+    * Python 3.10 or higher.
+    * A working microphone.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+2. **Install Dependencies:**
 
-## Quick Start
+    ```bash
+    pip install -r requirements.txt
+    ```
 
-### Windows
+3. **Run the Application:**
 
-Double-click `run.bat` or run in terminal:
+    ```bash
+    python run.py
+    ```
 
-```cmd
-run.bat
-```
+## Usage
 
-### Linux/macOS
+1. **Start/Stop:** Click the microphone icon or use the hotkey (if configured) to toggle listening.
+2. **Settings:** Click the gear icon to:
+    * Select your preferred model (Whisper Tiny is default).
+    * Adjust microphone sensitivity.
+    * Change pause detection threshold (lower = faster chunking).
+    * Select language (English, Spanish, French, etc.).
+3. **Dictation:** Place your cursor in any text field and start speaking. VoiceKey will type for you.
 
-```bash
-chmod +x run.sh
-./run.sh
-```
+## Models
 
-These scripts will automatically:
+* **Google:** Requires internet. Very fast.
+* **Vosk:** Offline. "Small" is fast but less accurate. "Large" is accurate but heavy (1.8GB).
+* **Whisper:** Offline.
+  * **Tiny/Base:** Very fast, good accuracy.
+  * **Small/Medium:** High accuracy, requires more RAM/CPU.
+  * **Large:** Best accuracy, slow on CPU.
+  * **.en models:** Optimized for English (faster/better).
 
-- Check for Python installation
-- Create a virtual environment
-- Install all dependencies
-- Run the application
+## Troubleshooting
 
-## Manual Usage
-
-Run the application:
-
-```bash
-python main.py
-```
-
-- Click the **Microphone** icon to start/stop listening.
-- Use the **Settings** (gear icon) to adjust preferences.
-- Close the window to minimize to the **System Tray**.
-
-## Build Standalone EXE
-
-To create a standalone executable:
-
-1. Install PyInstaller:
-
-   ```bash
-   pip install pyinstaller
-   ```
-
-2. Run the build script:
-
-   ```bash
-   build_exe.bat
-   ```
-
-   Or manually:
-
-   ```bash
-   pyinstaller --noconsole --onefile --name "VoiceKey" --clean --collect-all speech_recognition main.py
-   ```
-
-3. The executable will be in the `dist` folder.
-
-## Documentation
-
-- **[DOCUMENTATION.md](DOCUMENTATION.md)**: User guide and troubleshooting
-- **[CODE_EXPLAIN.md](CODE_EXPLAIN.md)**: Technical architecture and code breakdown
-- **[PROJECT_ABSTRACT.md](PROJECT_ABSTRACT.md)**: Project overview
-- **[PROJECT_REPORT.md](PROJECT_REPORT.md)**: Detailed project report
-
-## Version
-
-Current version: **1.1.0**
+* **"Whisper library missing":** Run `pip install -U openai-whisper`.
+* **"Vosk model missing":** The app will guide you to download models, or use Whisper which auto-downloads.
+* **Microphone issues:** Check Windows Privacy settings to allow apps to access the mic.
 
 ## License
 
-This project is for educational purposes.
+MIT License. Free to use and modify.

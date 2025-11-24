@@ -39,7 +39,16 @@ class MainWindow(QWidget):
         
         # Tray Icon
         self.tray_icon = TrayIcon(self)
-        self.tray_icon.setIcon(self.create_icon(QColor("#ff4444")))
+        self.icon_red = QIcon("assets/tray_icon_red.png")
+        self.icon_green = QIcon("assets/tray_icon_green.png")
+        
+        # Fallback if images missing
+        if self.icon_red.isNull():
+            self.icon_red = self.create_icon(QColor("#ff4444"))
+        if self.icon_green.isNull():
+            self.icon_green = self.create_icon(QColor("#00ff00"))
+            
+        self.tray_icon.setIcon(self.icon_red)
         self.tray_icon.show()
         
         # Signals
@@ -60,6 +69,30 @@ class MainWindow(QWidget):
         # Start Calibration
         import threading
         threading.Thread(target=self.audio_engine.calibrate, daemon=True).start()
+
+        # Queue Monitor Timer
+        from PyQt6.QtCore import QTimer
+        self.queue_timer = QTimer(self)
+        self.queue_timer.timeout.connect(self.check_queue_status)
+        self.queue_timer.start(200)  # Check every 200ms
+
+    def check_queue_status(self):
+        """Updates UI to show if items are queued for processing."""
+        if not self.audio_engine.is_listening:
+            return
+            
+        queue_size = self.audio_engine.get_queue_size()
+        if queue_size > 0:
+            current_text = self.status_label.text()
+            if "Processing" not in current_text:
+                self.status_label.setText(f"Listening ({queue_size} queued)")
+            else:
+                # Update the count if already showing processing
+                if "queued" in current_text:
+                    self.status_label.setText(f"Listening ({queue_size} queued)")
+                else:
+                    self.status_label.setText(f"Listening (Processing... {queue_size} queued)")
+
 
     def showEvent(self, event):
         """Apply Windows specific flags to prevent focus stealing."""
@@ -266,11 +299,13 @@ class MainWindow(QWidget):
             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_IDLE)
             self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
             self.status_label.setText("Paused")
+            self.tray_icon.setIcon(self.icon_red)
         else:
             self.audio_engine.start()
             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_LISTENING)
             self.mic_btn.setIcon(self.create_mic_icon("#ffffff"))
             self.status_label.setText("Listening...")
+            self.tray_icon.setIcon(self.icon_green)
 
     def on_status_update(self, text: str, color: str):
         """Callback from audio engine to update UI status."""
@@ -349,7 +384,20 @@ class MainWindow(QWidget):
     
     def change_model(self, index: int):
         """Changes the recognition model."""
-        model_map = {0: "google", 1: "vosk-small", 2: "vosk-large"}
+        model_map = {
+            0: "google", 
+            1: "vosk-small", 
+            2: "vosk-large",
+            3: "whisper-tiny",
+            4: "whisper-tiny.en",
+            5: "whisper-base",
+            6: "whisper-base.en",
+            7: "whisper-small",
+            8: "whisper-small.en",
+            9: "whisper-medium",
+            10: "whisper-medium.en",
+            11: "whisper-large"
+        }
         self.audio_engine.set_model(model_map.get(index, "google"))
         self.save_settings()
     

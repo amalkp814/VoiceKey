@@ -114,7 +114,16 @@ class SettingsDialog(QDialog):
         self.model_combo.addItems([
             "Google (Online - Fast)",
             "Vosk Small (Offline - 40MB)",
-            "Vosk Large (Offline - 1.8GB)"
+            "Vosk Large (Offline - 1.8GB)",
+            "Whisper Tiny (Offline - Fast)",
+            "Whisper Tiny.en (English Only - Faster)",
+            "Whisper Base (Offline - Balanced)",
+            "Whisper Base.en (English Only - Balanced)",
+            "Whisper Small (Offline - Accurate)",
+            "Whisper Small.en (English Only - Accurate)",
+            "Whisper Medium (Offline - Very Accurate)",
+            "Whisper Medium.en (English Only - Very Accurate)",
+            "Whisper Large (Offline - Slowest)"
         ])
         model_layout.addWidget(self.model_combo)
         recognition_layout.addLayout(model_layout)
