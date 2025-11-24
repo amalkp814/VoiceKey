@@ -8,7 +8,7 @@ VoiceKey follows a modular architecture, separating the core logic from the user
 
 ### Directory Structure
 
-```
+```text
 voicekey/
 ├── main.py                 # Application entry point
 ├── src/
@@ -32,6 +32,7 @@ The `AudioEngine` class is the heart of the application. It handles:
 - **Background Listening**: Runs the listening loop in a separate thread using `listen_in_background`.
 - **Processing**: Converts audio to text using Google's Web Speech API.
 - **Typing**: Simulates keystrokes using `pynput` to insert text into the active window.
+- **Text Preview**: Sends recognized text back to UI for preview display.
 
 **Key Methods:**
 
@@ -39,16 +40,21 @@ The `AudioEngine` class is the heart of the application. It handles:
 - `stop()`: Stops the listening thread.
 - `calibrate()`: Adjusts for noise (blocking operation, run in thread).
 - `process_audio()`: Callback that receives audio data and performs recognition.
+- `set_preview_callback()`: Sets callback for text preview updates.
 
 ### 2. Main Window (`src/ui/main_window.py`)
 
-The `MainWindow` class defines the floating UI.
+The `MainWindow` class defines the floating UI with modern design.
 
 - **Frameless Window**: Uses `Qt.FramelessWindowHint` for a custom look.
+- **No Focus Stealing**: Uses `WS_EX_NOACTIVATE` to prevent taking focus from text editors.
 - **Always on Top**: Can be toggled to stay above other windows.
-- **Draggable**: Implements custom mouse events (`mousePressEvent`, `mouseMoveEvent`) to allow moving the window.
-- **Signals**: Uses `pyqtSignal` to receive updates from the `AudioEngine` thread and update the UI safely.
-- **Persistence**: Uses `QSettings` to save and load user preferences (position, opacity, etc.).
+- **Draggable**: Implements custom mouse events to allow moving the window.
+- **Signals**: Uses `pyqtSignal` to receive updates from the `AudioEngine` thread safely.
+- **Persistence**: Uses `QSettings` to save and load user preferences.
+- **Animations**: Fade-in effect on show, smooth state transitions.
+- **Custom Icons**: Vector-drawn icons for microphone, settings, and close buttons.
+- **Text Preview**: Displays last few words spoken for confirmation.
 
 ### 3. System Tray (`src/ui/tray_icon.py`)
 
@@ -63,3 +69,22 @@ Manages the application's lifecycle when minimized.
 - **SpeechRecognition**: Wrapper for various speech APIs.
 - **PyAudio**: Low-level audio input/output.
 - **Pynput**: For simulating keyboard input.
+- **pywin32**: For Windows-specific window management (focus control).
+
+## Key Features
+
+### Thread Safety
+
+The application uses threading locks to prevent race conditions between calibration and listening operations.
+
+### Focus Management
+
+Uses Windows API (`WS_EX_NOACTIVATE`) to ensure the floating window doesn't steal focus from the active text editor.
+
+### Responsive Audio Processing
+
+Tuned parameters:
+
+- `pause_threshold`: 0.6s (faster phrase detection)
+- `non_speaking_duration`: 0.4s (quicker processing)
+- `energy_threshold`: 300 (better quiet speech detection)

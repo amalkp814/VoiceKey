@@ -29,15 +29,34 @@ VoiceKey is a lightweight, floating voice-to-text assistant for Windows. It allo
 Run the application using Python:
 
 ```bash
+python main.py
+```
+
+Or run the `VoiceKey.exe` if you have built the standalone version.
+
+### Interface
+
+- **Microphone Icon**:
+  - **Grey**: Ready/Paused.
+  - **White**: Listening.
+  - **Blue**: Processing audio.
+- **Text Preview**: Shows the last few words recognized for confirmation.
+- **Settings (Gear Icon)**: Opens the configuration menu.
+- **Close (X)**: Minimizes the app to the system tray.
+
+### Dictation
+
+1. Click the microphone icon to start listening.
 2. Place your cursor in any text field (Word, Notepad, Browser, etc.).
 3. Speak clearly. The text will appear automatically.
-4. Click the microphone again to pause.
+4. The preview label shows the last few words for confirmation.
+5. Click the microphone again to pause.
 
 ### System Tray
 
 When you close the main window, VoiceKey keeps running in the background.
 
-- Look for the **Red/Icon** in your system tray (bottom right).
+- Look for the icon in your system tray (bottom right).
 - **Left Click**: Restore the window.
 - **Right Click**: Open menu (Show, Settings, Exit).
 
@@ -57,6 +76,11 @@ When you close the main window, VoiceKey keeps running in the background.
 
 - Ensure you have `pyaudio` installed correctly.
 - Try running `pip install pipwin` and then `pipwin install pyaudio` if standard installation fails.
+
+### Focus Issues
+
+- The app uses WS_EX_NOACTIVATE to prevent stealing focus from your text editor.
+- If text isn't appearing, ensure your cursor is in an active text field.
 
 ## Building from Source
 

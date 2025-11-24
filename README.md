@@ -1,14 +1,16 @@
 # VoiceKey
 
-A minimalist, fast, and modular voice-to-text keyboard application for Windows.
+A minimalist, fast, and modern voice-to-text keyboard application for Windows.
 
 ## Features
 
 - **Voice Typing**: Uses Google Speech Recognition for accurate text input.
-- **Floating UI**: Always-on-top floating bar for easy access.
-- **System Tray**: Minimizes to the system tray to save space.
+- **Modern UI**: Dark theme with smooth animations and custom vector icons.
+- **Text Preview**: See the last few words recognized in real-time.
+- **Floating Window**: Always-on-top, draggable interface that doesn't steal focus.
+- **System Tray**: Minimizes to tray for background operation.
 - **Settings**: Adjustable opacity and "Always on Top" toggle.
-- **Lightweight**: Built with PyQt6 and standard libraries.
+- **Lightweight**: Built with PyQt6 and optimized for fast execution.
 
 ## Installation
 
@@ -53,3 +55,18 @@ To create a standalone executable:
    ```
 
 3. The executable will be in the `dist` folder.
+
+## Documentation
+
+- **[DOCUMENTATION.md](DOCUMENTATION.md)**: User guide and troubleshooting
+- **[CODE_EXPLAIN.md](CODE_EXPLAIN.md)**: Technical architecture and code breakdown
+- **[PROJECT_ABSTRACT.md](PROJECT_ABSTRACT.md)**: Project overview
+- **[PROJECT_REPORT.md](PROJECT_REPORT.md)**: Detailed project report
+
+## Version
+
+Current version: **1.1.0**
+
+## License
+
+This project is for educational purposes.
