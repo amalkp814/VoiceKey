@@ -3,3 +3,4 @@ SpeechRecognition
 pyaudio
 pynput
 pywin32
+vosk
