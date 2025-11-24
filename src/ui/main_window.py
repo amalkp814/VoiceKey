@@ -275,15 +275,39 @@ class MainWindow(QWidget):
              self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
 
     def update_preview_ui(self, text: str):
-        """Updates the preview label with the last few words."""
+        """Updates the preview label with the last few words with typing animation."""
         # Keep only last 3-4 words
         words = text.split()
         short_text = " ".join(words[-4:]) if len(words) > 4 else text
-        self.preview_label.setText(short_text + "...")
         
-        # Simple flash animation for text update
-        anim = QPropertyAnimation(self.preview_label, b"styleSheet")
-        # (Skipping complex stylesheet anim for simplicity, just updating text is enough for now)
+        # Animate the preview text appearing character by character
+        self._animate_preview_text(short_text)
+
+    def _animate_preview_text(self, text: str):
+        """Animates text appearing in the preview label."""
+        from PyQt6.QtCore import QTimer
+        
+        self.preview_label.setText("")  # Clear first
+        self._preview_chars = list(text + "...")
+        self._preview_index = 0
+        
+        # Create timer for character-by-character reveal
+        if hasattr(self, '_preview_timer'):
+            self._preview_timer.stop()
+        
+        self._preview_timer = QTimer()
+        self._preview_timer.timeout.connect(self._add_preview_char)
+        self._preview_timer.start(30)  # 30ms per character
+
+    def _add_preview_char(self):
+        """Adds one character to preview label."""
+        if self._preview_index < len(self._preview_chars):
+            current_text = self.preview_label.text()
+            current_text += self._preview_chars[self._preview_index]
+            self.preview_label.setText(current_text)
+            self._preview_index += 1
+        else:
+            self._preview_timer.stop()
 
     def open_settings(self):
         """Opens the settings dialog."""

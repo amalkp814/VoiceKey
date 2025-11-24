@@ -57,12 +57,12 @@ class AudioEngine:
             
             try:
                 with self.microphone as source:
-                    # Tune these parameters for better responsiveness
+                    # Tune these parameters for continuous live transcription
                     self.recognizer.energy_threshold = 300  # Lower threshold for quiet speech
                     self.recognizer.dynamic_energy_threshold = True
-                    self.recognizer.pause_threshold = 0.6   # Shorter pause to end phrase (default 0.8)
-                    self.recognizer.phrase_threshold = 0.3  # Min seconds to be considered speech
-                    self.recognizer.non_speaking_duration = 0.4 # Time of silence to consider end of phrase
+                    self.recognizer.pause_threshold = 0.5   # Very short pause to end phrase (faster response)
+                    self.recognizer.phrase_threshold = 0.2  # Min seconds to be considered speech (more responsive)
+                    self.recognizer.non_speaking_duration = 0.3 # Quick silence detection for continuous feel
                     
                     self.recognizer.adjust_for_ambient_noise(source, duration=1)
                 self._update_status("Ready", "#aaaaaa")
@@ -119,7 +119,8 @@ class AudioEngine:
             text = recognizer.recognize_google(audio)
             
             if text:
-                self.keyboard.type(text + " ")
+                # Type character by character for live feel
+                self._type_with_animation(text)
                 self._update_status("Listening...", "#ffffff")
                 if self.preview_callback:
                     self.preview_callback(text)
@@ -133,6 +134,26 @@ class AudioEngine:
         except Exception as e:
             print(f"Processing error: {e}")
             self._update_status("Error", "#ff4444")
+
+    def _type_with_animation(self, text: str):
+        """
+        Types text character by character with a small delay for live typing feel.
+        
+        Args:
+            text (str): The text to type.
+        """
+        import time
+        
+        # Type each character with a small delay (adjusted for natural feel)
+        for char in text:
+            if not self.is_listening:  # Stop if user paused
+                break
+            self.keyboard.type(char)
+            time.sleep(0.02)  # 20ms delay between characters (50 chars/sec)
+        
+        # Add space after the word
+        if self.is_listening:
+            self.keyboard.type(" ")
 
     def _update_status(self, text: str, color: str):
         """Helper to safely call the status callback."""
