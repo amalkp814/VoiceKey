@@ -241,7 +241,7 @@ class MainWindow(QWidget):
         self.settings_dialog.opacity_slider.setValue(opacity)
         
         # Load new settings
-        model_index = self.settings.value("model", 0, type=int)
+        model_index = self.settings.value("model", 1, type=int) # Default to Vosk Small
         self.settings_dialog.model_combo.setCurrentIndex(model_index)
         
         lang_index = self.settings.value("language", 0, type=int)

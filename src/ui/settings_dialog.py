@@ -199,7 +199,7 @@ class SettingsDialog(QDialog):
         """Reset all settings to default values."""
         self.always_on_top_cb.setChecked(True)
         self.opacity_slider.setValue(100)
-        self.model_combo.setCurrentIndex(0)
+        self.model_combo.setCurrentIndex(1)   # Default to Vosk Small
         self.language_combo.setCurrentIndex(0)
         self.sensitivity_slider.setValue(3)
         self.pause_slider.setValue(6)

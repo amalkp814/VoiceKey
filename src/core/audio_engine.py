@@ -18,7 +18,8 @@ except ImportError:
 
 try:
     import whisper
-except ImportError:
+except (ImportError, OSError, Exception) as e:
+    print(f"Warning: Whisper import failed: {e}")
     whisper = None
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ class AudioEngine:
         self.non_speaking_duration = 0.5      # seconds of silence considered "non‑speaking"
         self.energy_threshold = 200
         self.chunk_time_limit = 15.0          # Force chunk every 15s if no pause (failsafe)
-        self.model_type = "whisper-tiny"      # Default to Whisper Tiny
+        self.model_type = "vosk-small"        # Default to Vosk Small (no PyTorch needed)
         self.vosk_recognizer = None
         self.whisper_model = None
         self.last_text = ""  # Keep track of last chunk for deduplication
@@ -389,3 +390,8 @@ class AudioEngine:
     def _update_status(self, text: str, color: str):
         if self.status_callback:
             self.status_callback(text, color)
+
+    def __del__(self):
+        """Ensure resources are cleaned up."""
+        self.stop()
+
