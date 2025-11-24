@@ -9,4 +9,12 @@ venv/
 *.log
 test.txt
 build/
+dist/
 *.spec
+*.zip
+
+# Ignore downloaded models but keep the directory structure
+models/*
+!models/README.md
+!models/.gitkeep
+
