@@ -20,7 +20,31 @@ A minimalist, fast, and modern voice-to-text keyboard application for Windows.
    pip install -r requirements.txt
    ```
 
-## Usage
+## Quick Start
+
+### Windows
+
+Double-click `run.bat` or run in terminal:
+
+```cmd
+run.bat
+```
+
+### Linux/macOS
+
+```bash
+chmod +x run.sh
+./run.sh
+```
+
+These scripts will automatically:
+
+- Check for Python installation
+- Create a virtual environment
+- Install all dependencies
+- Run the application
+
+## Manual Usage
 
 Run the application:
 
