@@ -63,12 +63,12 @@ class AudioEngine:
             
             try:
                 with self.microphone as source:
-                    # Optimized parameters to capture complete sentences
-                    self.recognizer.energy_threshold = 200  # Lower threshold to catch quieter speech
+                    # Natural chunking - process on brief pauses, continue recording
+                    self.recognizer.energy_threshold = 200  # Catch quieter speech
                     self.recognizer.dynamic_energy_threshold = True
-                    self.recognizer.pause_threshold = 1.2   # Wait 1.2s before ending phrase (captures full sentences)
-                    self.recognizer.phrase_threshold = 0.3  # Minimum phrase length
-                    self.recognizer.non_speaking_duration = 0.8 # Wait longer for natural pauses
+                    self.recognizer.pause_threshold = 0.6   # Short pause = end chunk, process it
+                    self.recognizer.phrase_threshold = 0.2  # Accept short phrases
+                    self.recognizer.non_speaking_duration = 0.4 # Quick detection of natural pauses
                     
                     self.recognizer.adjust_for_ambient_noise(source, duration=1)
                 self._update_status("Ready", "#aaaaaa")
