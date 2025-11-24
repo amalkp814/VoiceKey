@@ -1,22 +1,23 @@
 class Styles:
     MAIN_WINDOW = """
         QFrame#Container {
-            background-color: rgba(30, 30, 30, 240);
-            border-radius: 25px;
-            border: 1px solid rgba(255, 255, 255, 30);
+            background-color: rgba(20, 20, 20, 245);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 20);
         }
     """
     
     MIC_BUTTON_IDLE = """
         QPushButton {
-            background-color: rgba(60, 60, 60, 200);
-            color: white;
+            background-color: rgba(255, 255, 255, 10);
+            color: #e0e0e0;
             border-radius: 20px;
-            font-size: 18px;
-            border: none;
+            font-size: 16px;
+            border: 1px solid rgba(255, 255, 255, 10);
         }
         QPushButton:hover {
-            background-color: rgba(80, 80, 80, 200);
+            background-color: rgba(255, 255, 255, 20);
+            border: 1px solid rgba(255, 255, 255, 30);
         }
     """
     
@@ -25,47 +26,54 @@ class Styles:
             background-color: #ff4444;
             color: white;
             border-radius: 20px;
-            font-size: 18px;
+            font-size: 16px;
             border: none;
         }
         QPushButton:hover {
-            background-color: #ff6666;
+            background-color: #ff5555;
+        }
+    """
+    
+    MIC_BUTTON_PROCESSING = """
+        QPushButton {
+            background-color: #4da6ff;
+            color: white;
+            border-radius: 20px;
+            font-size: 16px;
+            border: none;
         }
     """
     
     STATUS_LABEL = """
         QLabel {
+            color: #888888;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+    """
+    
+    PREVIEW_LABEL = """
+        QLabel {
             color: #e0e0e0;
             font-family: 'Segoe UI', sans-serif;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 400;
+            padding-left: 5px;
         }
     """
     
-    CLOSE_BUTTON = """
+    ICON_BUTTON = """
         QPushButton {
             background-color: transparent;
-            color: #888888;
-            border-radius: 10px;
-            font-size: 16px;
-            font-weight: bold;
+            color: #666666;
+            border-radius: 15px;
+            font-size: 14px;
         }
         QPushButton:hover {
-            background-color: rgba(255, 68, 68, 150);
-            color: white;
-        }
-    """
-    
-    SETTINGS_BUTTON = """
-        QPushButton {
-            background-color: transparent;
-            color: #888888;
-            border-radius: 10px;
-            font-size: 16px;
-        }
-        QPushButton:hover {
-            background-color: rgba(255, 255, 255, 30);
-            color: white;
+            background-color: rgba(255, 255, 255, 10);
+            color: #e0e0e0;
         }
     """
 
@@ -74,9 +82,12 @@ class Styles:
             background-color: #2b2b2b;
             color: white;
             border: 1px solid #3d3d3d;
+            border-radius: 8px;
+            padding: 5px;
         }
         QMenu::item {
-            padding: 5px 20px;
+            padding: 8px 25px;
+            border-radius: 4px;
         }
         QMenu::item:selected {
             background-color: #3d3d3d;

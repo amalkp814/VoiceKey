@@ -29,23 +29,6 @@ VoiceKey is a lightweight, floating voice-to-text assistant for Windows. It allo
 Run the application using Python:
 
 ```bash
-python main.py
-```
-
-Or run the `VoiceKey.exe` if you have built the standalone version.
-
-### Interface
-
-- **Microphone Icon**:
-  - **Grey**: Ready/Paused.
-  - **Red**: Listening.
-  - **Blue**: Processing audio.
-- **Settings (Gear Icon)**: Opens the configuration menu.
-- **Close (X)**: Minimizes the app to the system tray.
-
-### Dictation
-
-1. Click the microphone icon to turn it **Red**.
 2. Place your cursor in any text field (Word, Notepad, Browser, etc.).
 3. Speak clearly. The text will appear automatically.
 4. Click the microphone again to pause.

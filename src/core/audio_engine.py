@@ -32,11 +32,16 @@ class AudioEngine:
         self.is_listening = False
         self.is_calibrating = False
         self.status_callback = status_callback
+        self.preview_callback: Optional[Callable[[str], None]] = None
         self._lock = threading.Lock()
 
     def set_status_callback(self, callback: Callable[[str, str], None]):
         """Sets the status callback function."""
         self.status_callback = callback
+
+    def set_preview_callback(self, callback: Callable[[str], None]):
+        """Sets the preview callback function."""
+        self.preview_callback = callback
 
     def calibrate(self):
         """
@@ -52,6 +57,13 @@ class AudioEngine:
             
             try:
                 with self.microphone as source:
+                    # Tune these parameters for better responsiveness
+                    self.recognizer.energy_threshold = 300  # Lower threshold for quiet speech
+                    self.recognizer.dynamic_energy_threshold = True
+                    self.recognizer.pause_threshold = 0.6   # Shorter pause to end phrase (default 0.8)
+                    self.recognizer.phrase_threshold = 0.3  # Min seconds to be considered speech
+                    self.recognizer.non_speaking_duration = 0.4 # Time of silence to consider end of phrase
+                    
                     self.recognizer.adjust_for_ambient_noise(source, duration=1)
                 self._update_status("Ready", "#aaaaaa")
             except Exception as e:
@@ -109,6 +121,8 @@ class AudioEngine:
             if text:
                 self.keyboard.type(text + " ")
                 self._update_status("Listening...", "#ffffff")
+                if self.preview_callback:
+                    self.preview_callback(text)
                 
         except sr.UnknownValueError:
             # Speech was unintelligible

@@ -2,3 +2,4 @@ PyQt6
 SpeechRecognition
 pyaudio
 pynput
+pywin32

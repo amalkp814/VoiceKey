@@ -1,6 +1,8 @@
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFrame
-from PyQt6.QtCore import Qt, pyqtSignal, QPoint, QSettings
-from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QMouseEvent
+from PyQt6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFrame, QGraphicsOpacityEffect
+from PyQt6.QtCore import Qt, pyqtSignal, QPoint, QSettings, QPropertyAnimation, QEasingCurve, QSize
+from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QMouseEvent, QFont
+import win32gui
+import win32con
 
 from ..core.audio_engine import AudioEngine
 from .settings_dialog import SettingsDialog
@@ -11,15 +13,9 @@ from ..version import VERSION
 class MainWindow(QWidget):
     """
     The main floating window application widget.
-    
-    Attributes:
-        update_status_signal (pyqtSignal): Signal to update status label from other threads.
-        audio_engine (AudioEngine): The core speech recognition engine.
-        settings_dialog (SettingsDialog): The settings window.
-        tray_icon (TrayIcon): System tray icon.
-        settings (QSettings): Persistent settings storage.
     """
     update_status_signal = pyqtSignal(str, str)
+    update_preview_signal = pyqtSignal(str)
 
     def __init__(self):
         super().__init__()
@@ -29,11 +25,13 @@ class MainWindow(QWidget):
         
         # Core Components
         self.audio_engine = AudioEngine(self.on_status_update)
+        self.audio_engine.set_preview_callback(self.on_preview_update) # New callback
         self.settings_dialog = SettingsDialog(self)
         
         # Window Setup
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowTitle(f"VoiceKey v{VERSION}")
         
         # UI Layout
@@ -46,6 +44,7 @@ class MainWindow(QWidget):
         
         # Signals
         self.update_status_signal.connect(self.update_status_ui)
+        self.update_preview_signal.connect(self.update_preview_ui)
         self.settings_dialog.always_on_top_cb.stateChanged.connect(self.toggle_always_on_top)
         self.settings_dialog.opacity_slider.valueChanged.connect(self.change_opacity)
 
@@ -55,6 +54,21 @@ class MainWindow(QWidget):
         # Start Calibration
         import threading
         threading.Thread(target=self.audio_engine.calibrate, daemon=True).start()
+
+    def showEvent(self, event):
+        """Apply Windows specific flags to prevent focus stealing."""
+        super().showEvent(event)
+        hwnd = self.winId().__int__()
+        style = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE)
+        win32gui.SetWindowLong(hwnd, win32con.GWL_EXSTYLE, style | win32con.WS_EX_NOACTIVATE)
+        
+        # Fade in animation
+        self.anim = QPropertyAnimation(self, b"windowOpacity")
+        self.anim.setDuration(300)
+        self.anim.setStartValue(0)
+        self.anim.setEndValue(self.settings.value("opacity", 100, type=int) / 100.0)
+        self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.anim.start()
 
     def init_ui(self):
         """Initializes the user interface components."""
@@ -68,57 +82,126 @@ class MainWindow(QWidget):
         self.container.setStyleSheet(Styles.MAIN_WINDOW)
         self.layout.addWidget(self.container)
 
-        self.container_layout = QHBoxLayout(self.container)
-        self.container_layout.setContentsMargins(15, 10, 15, 10)
-        self.container_layout.setSpacing(10)
-
-        # Mic Button
-        self.mic_btn = QPushButton("🎤")
+        # Top Row: Controls
+        self.top_layout = QHBoxLayout()
+        self.top_layout.setContentsMargins(10, 8, 10, 0)
+        self.top_layout.setSpacing(8)
+        
+        # Mic Button (Modern Icon)
+        self.mic_btn = QPushButton()
         self.mic_btn.setFixedSize(40, 40)
         self.mic_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_IDLE)
+        self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
+        self.mic_btn.setIconSize(QSize(20, 20))
+        self.mic_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.mic_btn.clicked.connect(self.toggle_listening)
-        self.container_layout.addWidget(self.mic_btn)
+        self.top_layout.addWidget(self.mic_btn)
 
-        # Status Label
+        # Status & Preview Container
+        self.text_container = QVBoxLayout()
+        self.text_container.setSpacing(2)
+        self.text_container.setContentsMargins(5, 0, 5, 0)
+        
         self.status_label = QLabel("Ready")
         self.status_label.setStyleSheet(Styles.STATUS_LABEL)
-        self.container_layout.addWidget(self.status_label)
+        self.text_container.addWidget(self.status_label)
         
-        self.container_layout.addStretch()
+        self.preview_label = QLabel("...")
+        self.preview_label.setStyleSheet(Styles.PREVIEW_LABEL)
+        self.preview_label.setWordWrap(False)
+        self.preview_label.setMaximumWidth(200)
+        self.text_container.addWidget(self.preview_label)
+        
+        self.top_layout.addLayout(self.text_container)
+        self.top_layout.addStretch()
 
         # Settings Button
-        self.settings_btn = QPushButton("⚙")
+        self.settings_btn = QPushButton()
         self.settings_btn.setFixedSize(30, 30)
         self.settings_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.settings_btn.setStyleSheet(Styles.SETTINGS_BUTTON)
+        self.settings_btn.setStyleSheet(Styles.ICON_BUTTON)
+        self.settings_btn.setIcon(self.create_settings_icon("#888888"))
+        self.settings_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.settings_btn.clicked.connect(self.open_settings)
-        self.container_layout.addWidget(self.settings_btn)
+        self.top_layout.addWidget(self.settings_btn)
 
         # Close Button
-        self.close_btn = QPushButton("×")
+        self.close_btn = QPushButton()
         self.close_btn.setFixedSize(30, 30)
         self.close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.close_btn.setStyleSheet(Styles.CLOSE_BUTTON)
+        self.close_btn.setStyleSheet(Styles.ICON_BUTTON)
+        self.close_btn.setIcon(self.create_close_icon("#888888"))
+        self.close_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.close_btn.clicked.connect(self.close)
-        self.container_layout.addWidget(self.close_btn)
+        self.top_layout.addWidget(self.close_btn)
+
+        # Main Layout Assembly
+        container_layout = QVBoxLayout(self.container)
+        container_layout.setContentsMargins(0, 0, 0, 10)
+        container_layout.addLayout(self.top_layout)
 
         # Dragging logic
         self.old_pos = None
 
+    # --- Icon Generators (Drawing modern vector-like icons) ---
+    def create_mic_icon(self, color_str):
+        pixmap = QPixmap(40, 40)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(color_str))
+        
+        # Simple Mic Shape
+        painter.drawRoundedRect(14, 8, 12, 18, 6, 6) # Body
+        painter.drawRect(19, 28, 2, 6) # Stand
+        painter.drawRect(14, 34, 12, 2) # Base
+        
+        painter.end()
+        return QIcon(pixmap)
+
+    def create_settings_icon(self, color_str):
+        pixmap = QPixmap(30, 30)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QColor(color_str))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        
+        # Gear circle
+        painter.drawEllipse(8, 8, 14, 14)
+        painter.end()
+        return QIcon(pixmap)
+
+    def create_close_icon(self, color_str):
+        pixmap = QPixmap(30, 30)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QColor(color_str)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(pen)
+        
+        # X shape
+        painter.translate(15, 15)
+        painter.rotate(45)
+        painter.drawRect(-7, -1, 14, 2)
+        painter.drawRect(-1, -7, 2, 14)
+        
+        painter.end()
+        return QIcon(pixmap)
+
     def load_settings(self):
         """Loads and applies saved settings."""
-        # Always on Top
         always_on_top = self.settings.value("always_on_top", True, type=bool)
         self.settings_dialog.always_on_top_cb.setChecked(always_on_top)
         self.toggle_always_on_top(Qt.CheckState.Checked.value if always_on_top else Qt.CheckState.Unchecked.value)
         
-        # Opacity
         opacity = self.settings.value("opacity", 100, type=int)
         self.settings_dialog.opacity_slider.setValue(opacity)
-        self.change_opacity(opacity)
+        # Don't apply opacity here immediately if we want fade-in, but good for state
         
-        # Position (Optional, if we want to remember where it was)
         pos = self.settings.value("pos", QPoint(100, 100))
         self.move(pos)
 
@@ -152,25 +235,55 @@ class MainWindow(QWidget):
 
     def mouseReleaseEvent(self, event: QMouseEvent):
         self.old_pos = None
-        self.save_settings() # Save position on release
+        self.save_settings()
 
     def toggle_listening(self):
         """Toggles the listening state of the audio engine."""
         if self.audio_engine.is_listening:
             self.audio_engine.stop()
             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_IDLE)
+            self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
+            self.status_label.setText("Paused")
         else:
             self.audio_engine.start()
             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_LISTENING)
+            self.mic_btn.setIcon(self.create_mic_icon("#ffffff"))
+            self.status_label.setText("Listening...")
 
     def on_status_update(self, text: str, color: str):
         """Callback from audio engine to update UI status."""
         self.update_status_signal.emit(text, color)
+        
+    def on_preview_update(self, text: str):
+        """Callback for text preview."""
+        self.update_preview_signal.emit(text)
 
     def update_status_ui(self, text: str, color: str):
         """Updates the status label text and color."""
         self.status_label.setText(text)
-        self.status_label.setStyleSheet(f"color: {color}; font-family: 'Segoe UI', sans-serif; font-size: 14px; font-weight: 500;")
+        # We don't change color of label anymore, just text, to keep it clean
+        
+        # Update button state based on text for visual feedback
+        if "Listening" in text:
+             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_LISTENING)
+             self.mic_btn.setIcon(self.create_mic_icon("#ffffff"))
+        elif "Processing" in text:
+             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_PROCESSING)
+             self.mic_btn.setIcon(self.create_mic_icon("#ffffff"))
+        elif "Ready" in text or "Paused" in text:
+             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_IDLE)
+             self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
+
+    def update_preview_ui(self, text: str):
+        """Updates the preview label with the last few words."""
+        # Keep only last 3-4 words
+        words = text.split()
+        short_text = " ".join(words[-4:]) if len(words) > 4 else text
+        self.preview_label.setText(short_text + "...")
+        
+        # Simple flash animation for text update
+        anim = QPropertyAnimation(self.preview_label, b"styleSheet")
+        # (Skipping complex stylesheet anim for simplicity, just updating text is enough for now)
 
     def open_settings(self):
         """Opens the settings dialog."""
@@ -192,8 +305,9 @@ class MainWindow(QWidget):
         """Handles the close event to minimize to tray."""
         if self.tray_icon.isVisible():
             self.hide()
-            self.audio_engine.stop() # Stop recording when hidden
+            self.audio_engine.stop()
             self.mic_btn.setStyleSheet(Styles.MIC_BUTTON_IDLE)
+            self.mic_btn.setIcon(self.create_mic_icon("#e0e0e0"))
             event.ignore()
         else:
             self.save_settings()
