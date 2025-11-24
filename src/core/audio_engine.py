@@ -34,6 +34,12 @@ class AudioEngine:
         self.status_callback = status_callback
         self.preview_callback: Optional[Callable[[str], None]] = None
         self._lock = threading.Lock()
+        
+        # Queue for audio chunks to process independently
+        import queue
+        self.audio_queue = queue.Queue()
+        self.processing_thread = None
+        self.should_process = False
 
     def set_status_callback(self, callback: Callable[[str, str], None]):
         """Sets the status callback function."""
@@ -73,7 +79,7 @@ class AudioEngine:
                 self.is_calibrating = False
 
     def start(self):
-        """Starts the background listening process."""
+        """Starts the background listening process with queue-based processing."""
         # Prevent starting if calibrating or already listening
         if self.is_listening or self.is_calibrating:
             return
@@ -85,21 +91,51 @@ class AudioEngine:
         
         self._update_status("Listening...", "#ffffff")
         
+        # Start processing thread
+        self.should_process = True
+        if self.processing_thread is None or not self.processing_thread.is_alive():
+            self.processing_thread = threading.Thread(target=self._process_queue, daemon=True)
+            self.processing_thread.start()
+        
         try:
-            self.stop_listening_func = self.recognizer.listen_in_background(self.microphone, self.process_audio)
+            # Audio callback now just queues audio for processing
+            self.stop_listening_func = self.recognizer.listen_in_background(
+                self.microphone, 
+                self._queue_audio
+            )
         except Exception as e:
             print(f"Start listening error: {e}")
             self.is_listening = False
+            self.should_process = False
             self._update_status("Error", "#ff4444")
 
     def stop(self):
         """Stops the background listening process."""
         self.is_listening = False
+        self.should_process = False
+        
         if self.stop_listening_func:
             self.stop_listening_func(wait_for_stop=False)
             self.stop_listening_func = None
         
         self._update_status("Paused", "#aaaaaa")
+
+    def _queue_audio(self, recognizer: sr.Recognizer, audio: sr.AudioData):
+        """Queues audio for processing without blocking recording."""
+        if self.is_listening:
+            self.audio_queue.put((recognizer, audio))
+
+    def _process_queue(self):
+        """Background thread that processes queued audio chunks."""
+        while self.should_process:
+            try:
+                # Get audio from queue with timeout
+                recognizer, audio = self.audio_queue.get(timeout=0.1)
+                self.process_audio(recognizer, audio)
+                self.audio_queue.task_done()
+            except:
+                # Queue empty or timeout, continue
+                continue
 
     def process_audio(self, recognizer: sr.Recognizer, audio: sr.AudioData):
         """
