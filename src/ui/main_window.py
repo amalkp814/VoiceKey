@@ -47,6 +47,12 @@ class MainWindow(QWidget):
         self.update_preview_signal.connect(self.update_preview_ui)
         self.settings_dialog.always_on_top_cb.stateChanged.connect(self.toggle_always_on_top)
         self.settings_dialog.opacity_slider.valueChanged.connect(self.change_opacity)
+        
+        # New settings signals
+        self.settings_dialog.model_combo.currentIndexChanged.connect(self.change_model)
+        self.settings_dialog.language_combo.currentIndexChanged.connect(self.change_language)
+        self.settings_dialog.sensitivity_slider.valueChanged.connect(self.change_sensitivity)
+        self.settings_dialog.pause_slider.valueChanged.connect(self.change_pause_threshold)
 
         # Load saved settings
         self.load_settings()
@@ -200,7 +206,19 @@ class MainWindow(QWidget):
         
         opacity = self.settings.value("opacity", 100, type=int)
         self.settings_dialog.opacity_slider.setValue(opacity)
-        # Don't apply opacity here immediately if we want fade-in, but good for state
+        
+        # Load new settings
+        model_index = self.settings.value("model", 0, type=int)
+        self.settings_dialog.model_combo.setCurrentIndex(model_index)
+        
+        lang_index = self.settings.value("language", 0, type=int)
+        self.settings_dialog.language_combo.setCurrentIndex(lang_index)
+        
+        sensitivity = self.settings.value("sensitivity", 3, type=int)
+        self.settings_dialog.sensitivity_slider.setValue(sensitivity)
+        
+        pause = self.settings.value("pause", 6, type=int)
+        self.settings_dialog.pause_slider.setValue(pause)
         
         pos = self.settings.value("pos", QPoint(100, 100))
         self.move(pos)
@@ -209,6 +227,10 @@ class MainWindow(QWidget):
         """Saves current settings."""
         self.settings.setValue("always_on_top", self.settings_dialog.always_on_top_cb.isChecked())
         self.settings.setValue("opacity", self.settings_dialog.opacity_slider.value())
+        self.settings.setValue("model", self.settings_dialog.model_combo.currentIndex())
+        self.settings.setValue("language", self.settings_dialog.language_combo.currentIndex())
+        self.settings.setValue("sensitivity", self.settings_dialog.sensitivity_slider.value())
+        self.settings.setValue("pause", self.settings_dialog.pause_slider.value())
         self.settings.setValue("pos", self.pos())
 
     def create_icon(self, color: QColor) -> QIcon:
@@ -323,6 +345,33 @@ class MainWindow(QWidget):
     def change_opacity(self, value: int):
         """Changes the window opacity."""
         self.setWindowOpacity(value / 100.0)
+        self.save_settings()
+    
+    def change_model(self, index: int):
+        """Changes the recognition model."""
+        model_map = {0: "google", 1: "vosk-small", 2: "vosk-large"}
+        self.audio_engine.set_model(model_map.get(index, "google"))
+        self.save_settings()
+    
+    def change_language(self, index: int):
+        """Changes the recognition language."""
+        lang_map = {
+            0: "en-US", 1: "en-GB", 2: "en-IN",
+            3: "es-ES", 4: "fr-FR", 5: "de-DE",
+            6: "it-IT", 7: "pt-PT", 8: "ru-RU",
+            9: "zh-CN", 10: "ja-JP", 11: "ko-KR"
+        }
+        self.audio_engine.set_language(lang_map.get(index, "en-US"))
+        self.save_settings()
+    
+    def change_sensitivity(self, value: int):
+        """Changes microphone sensitivity."""
+        self.audio_engine.set_sensitivity(value)
+        self.save_settings()
+    
+    def change_pause_threshold(self, value: int):
+        """Changes pause detection threshold."""
+        self.audio_engine.set_pause_threshold(value / 10.0)
         self.save_settings()
 
     def closeEvent(self, event):
