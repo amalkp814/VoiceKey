@@ -57,12 +57,12 @@ class AudioEngine:
             
             try:
                 with self.microphone as source:
-                    # Tune these parameters for continuous live transcription
-                    self.recognizer.energy_threshold = 300  # Lower threshold for quiet speech
+                    # Balanced parameters for accuracy and responsiveness
+                    self.recognizer.energy_threshold = 200  # Lower threshold to catch quieter speech
                     self.recognizer.dynamic_energy_threshold = True
-                    self.recognizer.pause_threshold = 0.5   # Very short pause to end phrase (faster response)
-                    self.recognizer.phrase_threshold = 0.2  # Min seconds to be considered speech (more responsive)
-                    self.recognizer.non_speaking_duration = 0.3 # Quick silence detection for continuous feel
+                    self.recognizer.pause_threshold = 0.8   # Longer pause before ending phrase (capture more)
+                    self.recognizer.phrase_threshold = 0.3  # Minimum phrase length
+                    self.recognizer.non_speaking_duration = 0.5 # Wait longer for silence (less cutoff)
                     
                     self.recognizer.adjust_for_ambient_noise(source, duration=1)
                 self._update_status("Ready", "#aaaaaa")
@@ -144,12 +144,12 @@ class AudioEngine:
         """
         import time
         
-        # Type each character with a small delay (adjusted for natural feel)
+        # Type each character with a small delay
         for char in text:
             if not self.is_listening:  # Stop if user paused
                 break
             self.keyboard.type(char)
-            time.sleep(0.02)  # 20ms delay between characters (50 chars/sec)
+            time.sleep(0.03)  # 30ms delay between characters (33 chars/sec) - more reliable
         
         # Add space after the word
         if self.is_listening:
